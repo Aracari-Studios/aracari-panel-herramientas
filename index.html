@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi panel de herramientas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F3EF;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.08);
+    --border-hover: rgba(0,0,0,0.15);
+    --text-primary: #1A1916;
+    --text-secondary: #6B6860;
+    --text-muted: #A8A59F;
+    --accent: #2D5A3D;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    padding: 3rem 1.5rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .container { width: 100%; max-width: 680px; }
+
+  .header { margin-bottom: 2.5rem; animation: fadeUp 0.5s ease forwards; opacity: 0; transform: translateY(12px); }
+  .header-eyebrow { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .header h1 { font-size: 26px; font-weight: 500; color: var(--text-primary); letter-spacing: -0.02em; }
+  .header p { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+  .date-badge { display: inline-block; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; margin-top: 12px; }
+
+  .section { margin-bottom: 2rem; opacity: 0; transform: translateY(12px); }
+  .section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .section-label { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-decoration: none; display: flex; align-items: flex-start; gap: 12px; transition: border-color 0.18s, transform 0.18s, box-shadow 0.18s; position: relative; overflow: hidden; }
+  .card::after { content: '↗'; position: absolute; top: 12px; right: 14px; font-size: 12px; color: var(--text-muted); opacity: 0; transform: translate(-3px, 3px); transition: opacity 0.18s, transform 0.18s; }
+  .card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.07); }
+  .card:hover::after { opacity: 1; transform: translate(0,0); }
+  .card:active { transform: scale(0.99); box-shadow: none; }
+
+  .card-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px; }
+  .card-text { flex: 1; min-width: 0; }
+  .card-name { font-size: 14px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .card-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .card-actions { position: absolute; bottom: 8px; right: 10px; display: none; gap: 4px; }
+  .edit-mode .card-actions { display: flex; }
+  .edit-mode .card::after { display: none; }
+  .edit-mode .card:hover { transform: none; box-shadow: none; border-color: var(--border); }
+  .btn-action { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text-secondary); cursor: pointer; transition: background 0.15s; }
+  .btn-action:hover { background: #eee; }
+  .btn-action.del { color: #A32D2D; }
+  .btn-action.del:hover { background: #FCEBEB; }
+
+  .ic-purple  { background: #EEEDFE; color: #3C3489; }
+  .ic-teal    { background: #E1F5EE; color: #085041; }
+  .ic-blue    { background: #E6F1FB; color: #0C447C; }
+  .ic-coral   { background: #FAECE7; color: #712B13; }
+  .ic-amber   { background: #FAEEDA; color: #633806; }
+  .ic-pink    { background: #FBEAF0; color: #72243E; }
+  .ic-green   { background: #EAF3DE; color: #27500A; }
+  .ic-gray    { background: #F1EFE8; color: #444441; }
+
+  .toolbar { display: flex; gap: 10px; margin-bottom: 2rem; flex-wrap: wrap; opacity: 0; transform: translateY(12px); animation: fadeUp 0.5s ease 0.05s forwards; }
+  .btn-main { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: 1px solid var(--border); }
+  .btn-add { background: var(--text-primary); color: #fff; border-color: var(--text-primary); }
+  .btn-add:hover { background: #333; }
+  .btn-edit { background: var(--surface); color: var(--text-secondary); }
+  .btn-edit:hover { border-color: var(--border-hover); background: var(--bg); }
+  .btn-edit.active { background: #FAEEDA; color: #633806; border-color: #EF9F27; }
+
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 100; align-items: center; justify-content: center; padding: 1rem; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 18px; padding: 28px; width: 100%; max-width: 420px; animation: scaleIn 0.2s ease; }
+  .modal h2 { font-size: 17px; font-weight: 500; color: var(--text-primary); margin-bottom: 20px; letter-spacing: -0.01em; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; font-family: 'DM Mono', monospace; color: var(--text-muted); margin-bottom: 6px; letter-spacing: 0.04em; }
+  .field input, .field select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text-primary); background: var(--bg); outline: none; transition: border-color 0.15s; }
+  .field input:focus, .field select:focus { border-color: var(--border-hover); background: #fff; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 20px; }
+  .btn-save { flex: 1; padding: 11px; background: var(--text-primary); color: #fff; border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+  .btn-save:hover { background: #333; }
+  .btn-cancel { padding: 11px 18px; background: transparent; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; transition: all 0.15s; }
+  .btn-cancel:hover { border-color: var(--border-hover); }
+
+  .footer { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); text-align: center; font-family: 'DM Mono', monospace; opacity: 0; animation: fadeUp 0.5s ease 0.4s forwards; }
+
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  @keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  @media (max-width: 480px) {
+    body { padding: 2rem 1rem; }
+    .grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-eyebrow">Área administrativa · RR.HH.</div>
+    <h1>Mi panel de herramientas</h1>
+    <p>Acceso rápido a todos tus sistemas — haz clic para abrir</p>
+    <span class="date-badge" id="fecha"></span>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn-main btn-add" onclick="openModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Agregar link
+    </button>
+    <button class="btn-main btn-edit" id="btnEdit" onclick="toggleEditMode()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Editar / eliminar
+    </button>
+  </div>
+
+  <div id="sections-container"></div>
+
+  <div class="footer">panel-herramientas · uso personal</div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">Agregar link</h2>
+    <div class="field">
+      <label>Nombre</label>
+      <input type="text" id="inputName" placeholder="Ej: Learning Path">
+    </div>
+    <div class="field">
+      <label>URL</label>
+      <input type="url" id="inputUrl" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label>Descripción corta (opcional)</label>
+      <input type="text" id="inputDesc" placeholder="Ej: Microsoft Forms">
+    </div>
+    <div class="field">
+      <label>Categoría</label>
+      <input type="text" id="inputCat" placeholder="Ej: Formación, Administración..." list="cat-list">
+      <datalist id="cat-list"></datalist>
+    </div>
+    <div class="field">
+      <label>Color del ícono</label>
+      <select id="inputColor">
+        <option value="ic-purple">Morado</option>
+        <option value="ic-teal">Verde agua</option>
+        <option value="ic-blue">Azul</option>
+        <option value="ic-coral">Coral</option>
+        <option value="ic-amber">Ámbar</option>
+        <option value="ic-pink">Rosa</option>
+        <option value="ic-green">Verde</option>
+        <option value="ic-gray">Gris</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveLink()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'panel_links_v2';
+const icons = {
+  'ic-purple': `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.1 2.686 2 6 2s6-.9 6-2v-5"/></svg>`,
+  'ic-teal':   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+  'ic-blue':   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+  'ic-coral':  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M3 21v-2a7 7 0 0 1 7-7h2"/><line x1="17" y1="17" x2="22" y2="22"/><line x1="22" y1="17" x2="17" y2="22"/></svg>`,
+  'ic-amber':  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`,
+  'ic-pink':   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+  'ic-green':  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  'ic-gray':   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`
+};
+
+const defaults = [
+  { id: 1, name: 'Learning Path', url: 'https://aracari-studios.github.io/alejandra-ai-learning-path/', desc: 'Alejandra AI Learning', cat: 'Formación', color: 'ic-purple' },
+  { id: 2, name: 'Form recordatorios', url: 'https://forms.office.com/Pages/ResponsePage.aspx?id=bosf7zTUeUm7M77vv5GnggotxuxZ-5dBoWsh7gItUG1UMFZZRlUyMVZSQlJQOUNSV1o5R0lEU1kySi4u', desc: 'Microsoft Forms', cat: 'Administración', color: 'ic-teal' },
+  { id: 3, name: 'Sujetos excluidos', url: 'https://aracari-invoice.politepebble-684c6248.westus2.azurecontainerapps.io/', desc: 'Aracari Invoice', cat: 'Administración', color: 'ic-coral' },
+  { id: 4, name: 'Facturación electrónica', url: 'https://app.findex.la/login', desc: 'Findex', cat: 'Administración', color: 'ic-blue' },
+  { id: 5, name: 'Accesos SaaS', url: 'https://ara-vault.aracari.workers.dev/login', desc: 'Aracari Vault', cat: 'Plataformas SaaS', color: 'ic-amber' },
+  { id: 6, name: 'N1co', url: 'https://h4b-prod-merchant.us.auth0.com/login?state=hKFo2SBfN1hGRUIzbm9GYzdYdWRUZl9mci1CdHBqNDZqNU5vM6FupWxvZ2luo3RpZNkgNHBsMXNRZjUxTzVLaVVpNldiODVDZlBPX1NCWHREYkajY2lk2SBjdXhDVkd6MGlZZ1BrR0NDYnJyYzc0TFc5V2s2dEVMTg&client=cuxCVGz0iYgPkGCCbrrc74LW9Wk6tELN&protocol=oauth2&cookieDomain=h4b-prod-merchant.us.auth0.com&redirect_uri=https%3A%2F%2Fportal.n1co.shop%2Fauthorize&audience=https%3A%2F%2Fportal.hugo.shop%2F&authorizationParams=%5Bobject%20Object%5D&onRedirectCallback=()%3D%3EMd(%22%2F%22)&scope=openid%20profile%20email%20offline_access&response_type=code&response_mode=query&nonce=SHEwZG52NUtKZktNQy1sT0w5Z0NEOWVQbGJlSkdZdTV0YUZUMElDY1JsMA%3D%3D&code_challenge=8cv3DkSW8n1tg8vDTGYGHIJlryLcI7Kmd4ITRymTVqw&code_challenge_method=S256&auth0Client=eyJuYW1lIjoiYXV0aDAtc3BhLWpzIiwidmVyc2lvbiI6IjEuMjIuNiJ9', desc: 'Merchant portal', cat: 'Plataformas SaaS', color: 'ic-pink' }
+];
+
+let links = [];
+let editMode = false;
+let editingId = null;
+
+function load() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    links = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaults));
+  } catch(e) {
+    links = JSON.parse(JSON.stringify(defaults));
+  }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(links));
+}
+
+function render() {
+  const container = document.getElementById('sections-container');
+  const cats = [...new Set(links.map(l => l.cat))];
+  container.innerHTML = '';
+
+  cats.forEach((cat, i) => {
+    const catLinks = links.filter(l => l.cat === cat);
+    const section = document.createElement('div');
+    section.className = 'section';
+    section.style.animation = `fadeUp 0.5s ease ${0.1 + i * 0.08}s forwards`;
+
+    const grid = catLinks.map(link => `
+      <a class="card" href="${link.url}" target="_blank" rel="noopener" data-id="${link.id}">
+        <div class="card-icon ${link.color}">${icons[link.color] || icons['ic-gray']}</div>
+        <div class="card-text">
+          <div class="card-name">${link.name}</div>
+          <div class="card-desc">${link.desc || ''}</div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-action" onclick="editLink(event,${link.id})">editar</button>
+          <button class="btn-action del" onclick="deleteLink(event,${link.id})">eliminar</button>
+        </div>
+      </a>`).join('');
+
+    section.innerHTML = `
+      <div class="section-header">
+        <span class="section-label">${cat}</span>
+        <div class="section-line"></div>
+      </div>
+      <div class="grid">${grid}</div>`;
+    container.appendChild(section);
+  });
+
+  updateCatList();
+  if (editMode) document.querySelector('.container').classList.add('edit-mode');
+}
+
+function updateCatList() {
+  const dl = document.getElementById('cat-list');
+  const cats = [...new Set(links.map(l => l.cat))];
+  dl.innerHTML = cats.map(c => `<option value="${c}">`).join('');
+}
+
+function toggleEditMode() {
+  editMode = !editMode;
+  document.querySelector('.container').classList.toggle('edit-mode', editMode);
+  const btn = document.getElementById('btnEdit');
+  btn.classList.toggle('active', editMode);
+  btn.innerHTML = editMode
+    ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg> Listo`
+    : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Editar / eliminar`;
+}
+
+function openModal(id) {
+  editingId = id || null;
+  document.getElementById('modalTitle').textContent = id ? 'Editar link' : 'Agregar link';
+  if (id) {
+    const link = links.find(l => l.id === id);
+    document.getElementById('inputName').value = link.name;
+    document.getElementById('inputUrl').value = link.url;
+    document.getElementById('inputDesc').value = link.desc || '';
+    document.getElementById('inputCat').value = link.cat;
+    document.getElementById('inputColor').value = link.color;
+  } else {
+    document.getElementById('inputName').value = '';
+    document.getElementById('inputUrl').value = '';
+    document.getElementById('inputDesc').value = '';
+    document.getElementById('inputCat').value = '';
+    document.getElementById('inputColor').value = 'ic-purple';
+  }
+  document.getElementById('modalBg').classList.add('open');
+  setTimeout(() => document.getElementById('inputName').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+  editingId = null;
+}
+
+function saveLink() {
+  const name = document.getElementById('inputName').value.trim();
+  const url = document.getElementById('inputUrl').value.trim();
+  const desc = document.getElementById('inputDesc').value.trim();
+  const cat = document.getElementById('inputCat').value.trim() || 'General';
+  const color = document.getElementById('inputColor').value;
+
+  if (!name || !url) {
+    const el = document.getElementById(!name ? 'inputName' : 'inputUrl');
+    el.style.borderColor = '#E24B4A';
+    setTimeout(() => { el.style.borderColor = ''; }, 1500);
+    return;
+  }
+
+  if (editingId) {
+    const i = links.findIndex(l => l.id === editingId);
+    links[i] = { ...links[i], name, url, desc, cat, color };
+  } else {
+    links.push({ id: Date.now(), name, url, desc, cat, color });
+  }
+
+  save();
+  render();
+  closeModal();
+}
+
+function editLink(e, id) {
+  e.preventDefault();
+  e.stopPropagation();
+  openModal(id);
+}
+
+function deleteLink(e, id) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (confirm('¿Eliminar este link?')) {
+    links = links.filter(l => l.id !== id);
+    save();
+    render();
+  }
+}
+
+document.getElementById('modalBg').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && document.getElementById('modalBg').classList.contains('open')) saveLink();
+});
+
+const d = new Date();
+const dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+document.getElementById('fecha').textContent = `${dias[d.getDay()]}, ${d.getDate()} de ${meses[d.getMonth()]} ${d.getFullYear()}`;
+
+load();
+render();
+</script>
+</body>
+</html>
